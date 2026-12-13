@@ -49,6 +49,19 @@ java -cp "libs/*" kafka.Kafka config/local.properties
 Don't delete topics on native Windows: the broker can't rename the open log files and shuts down.
 To start over, stop the broker, delete the data folder and format again.
 
+## Grafana dashboard
+
+![Dashboard showing partition 2 stuck after a worker crashed](docs/dashboard-stuck-partition.png)
+
+With the exporter running:
+
+1. Start Prometheus with the included config: `prometheus --config.file=monitoring/prometheus.yml`
+2. In Grafana, add a Prometheus data source (default `http://localhost:9090`).
+3. Dashboards > New > Import, then upload `monitoring/grafana-dashboard.json`.
+
+It shows lag and start offset per partition, members, and a **Stuck partitions** table
+(lag above 0 with no progress for 30 s). With long lock durations or slow records, raise that window.
+
 ## What the demo showed (Kafka 4.4.0)
 
 1. **A crashed worker hides behind a healthy-looking group.** After worker C died, `members` still said 2
@@ -66,7 +79,11 @@ To start over, stop the broker, delete the data folder and format again.
 
 ## Next
 
-- Grafana dashboard and alert rules (stuck partition: lag > 0 and not decreasing for N minutes)
+- Alert rule for stuck partitions
 - Testcontainers integration test that reproduces finding 1
 - Client-side metrics for accepts, releases, rejects, redeliveries and failed acks (the broker doesn't expose these per group)
 - Contribute share-group support upstream: themoah/klag#139, kafbat/kafka-ui#1138
+
+## License
+
+[Apache 2.0](LICENSE)

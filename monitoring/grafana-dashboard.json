@@ -1,0 +1,230 @@
+{
+  "title": "Kafka share groups",
+  "uid": "kafka-share-groups",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "label": "Data source"
+      },
+      {
+        "name": "group",
+        "type": "query",
+        "label": "Group",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(kafka_share_group_members, group)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Exporter can read Kafka",
+      "type": "stat",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NO",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "YES",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "kafka_share_group_scrape_success",
+          "legendFormat": "scrape"
+        }
+      ],
+      "interval": "5s"
+    },
+    {
+      "id": 2,
+      "title": "Members",
+      "type": "stat",
+      "description": "Dead consumers are counted until their session expires.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "kafka_share_group_members{group=~\"$group\"}",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "interval": "5s"
+    },
+    {
+      "id": 3,
+      "title": "Stuck partitions",
+      "type": "table",
+      "description": "Lag above 0 and start offset unchanged for 30 s. Rows here need a look.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(min_over_time(kafka_share_group_lag{group=~\"$group\"}[30s]) > 0) and (changes(kafka_share_group_start_offset{group=~\"$group\"}[30s]) == 0)",
+          "legendFormat": "",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "interval": "5s",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "instance": true,
+              "job": true,
+              "Value": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lag per partition",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "kafka_share_group_lag{group=~\"$group\"}",
+          "legendFormat": "{{group}} {{topic}}-{{partition}}"
+        }
+      ],
+      "interval": "5s"
+    },
+    {
+      "id": 5,
+      "title": "Start offset per partition",
+      "type": "timeseries",
+      "description": "A flat line while lag is above 0 means no progress.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "kafka_share_group_start_offset{group=~\"$group\"}",
+          "legendFormat": "{{group}} {{topic}}-{{partition}}"
+        }
+      ],
+      "interval": "5s"
+    }
+  ]
+}
